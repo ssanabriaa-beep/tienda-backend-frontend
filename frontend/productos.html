@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Listado de Productos - Tienda</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .productos-container {
+            margin-top: 20px;
+        }
+        .productos-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .search-box input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .table-container {
+            overflow-x: auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            padding: 20px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #2563eb;
+            color: white;
+        }
+        tr:hover {
+            background-color: #f5f5f5;
+        }
+        .badge {
+            background-color: #10b981;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            display: inline-block;
+        }
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        .error-message {
+            background-color: #fee2e2;
+            color: #991b1b;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        .stats-card {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: inline-block;
+            min-width: 200px;
+        }
+        .stats-card h3 {
+            margin: 0;
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        .stats-card .number {
+            font-size: 32px;
+            font-weight: bold;
+            margin: 5px 0 0 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <h1>Productos</h1>
+        <div>
+            <a href="admin.html" style="color:white; margin-right: 1rem;">⬅ Volver al Panel</a>
+            <a href="productos-csv.html" style="color:white;">📦 Cargar CSV</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="productos-header">
+            <h2>Listado de Productos</h2>
+            <div class="stats-card">
+                <h3>Total Productos</h3>
+                <div class="number" id="totalProductos">0</div>
+            </div>
+        </div>
+
+        <div id="errorMessage" class="error-message"></div>
+
+        <div class="search-box">
+            <input type="text" id="buscarInput" placeholder="Buscar por código o nombre...">
+            <button onclick="buscarProducto()">🔍 Buscar</button>
+            <button onclick="cargarProductos()" style="background-color: #6b7280;">⟲ Ver Todos</button>
+        </div>
+
+        <div class="table-container" id="tableContainer">
+            <div class="loading" id="loading">Cargando productos...</div>
+            <table id="tablaProductos" style="display: none;">
+                <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Producto</th>
+                        <th>Proveedor</th>
+                        <th>Precio Compra</th>
+                        <th>IVA</th>
+                        <th>Precio Venta</th>
+                    </tr>
+                </thead>
+                <tbody id="productosBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8080/api/productos';
+        
+        // Verificar login
+        const usuario = JSON.parse(localStorage.getItem('usuario') || '{}');
+        if (!usuario || !usuario.id) {
+            window.location.href = 'login.html';
+        }
+
+        // Cargar productos al iniciar
+        document.addEventListener('DOMContentLoaded', cargarProductos);
+
+        async function cargarProductos() {
+            mostrarLoading(true);
+            
+            try {
+                const response = await fetch(API_URL);
+                if (!response.ok) throw new Error('Error al cargar productos');
+                
+                const productos = await response.json();
+                mostrarProductos(productos);
+                
+                // Actualizar contador
+                document.getElementById('totalProductos').textContent = productos.length;
+                
+            } catch (error) {
+                mostrarError('Error al cargar productos: ' + error.message);
+            } finally {
+                mostrarLoading(false);
+            }
+        }
+
+        function mostrarProductos(productos) {
+            const tbody = document.getElementById('productosBody');
+            const tabla = document.getElementById('tablaProductos');
+            
+            if (productos.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center">No hay productos registrados</td></tr>';
+                tabla.style.display = 'table';
+                return;
+            }
+
+            tbody.innerHTML = '';
+            productos.forEach(p => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td><strong>${p.codigoProducto}</strong></td>
+                        <td>${p.nombreProducto}</td>
+                        <td>${p.proveedor ? p.proveedor.nombreProveedor + ' (NIT: ' + p.proveedor.nit + ')' : 'N/A'}</td>
+                        <td>$${p.precioCompra ? p.precioCompra.toLocaleString() : '0'}</td>
+                        <td>${p.ivacompra || 0}%</td>
+                        <td><span class="badge">$${p.precioVenta ? p.precioVenta.toLocaleString() : '0'}</span></td>
+                    </tr>
+                `;
+            });
+            
+            tabla.style.display = 'table';
+        }
+
+        async function buscarProducto() {
+            const busqueda = document.getElementById('buscarInput').value.trim();
+            
+            if (!busqueda) {
+                cargarProductos();
+                return;
+            }
+
+            mostrarLoading(true);
+            
+            try {
+                // Intentar buscar por código (número)
+                if (!isNaN(busqueda)) {
+                    const response = await fetch(`${API_URL}/${busqueda}`);
+                    if (response.ok) {
+                        const producto = await response.json();
+                        mostrarProductos([producto]);
+                        mostrarLoading(false);
+                        return;
+                    }
+                }
+                
+                // Si no es código o no se encontró, filtramos del listado completo
+                const response = await fetch(API_URL);
+                const productos = await response.json();
+                
+                const filtrados = productos.filter(p => 
+                    p.nombreProducto.toLowerCase().includes(busqueda.toLowerCase()) ||
+                    (p.proveedor && p.proveedor.nombreProveedor.toLowerCase().includes(busqueda.toLowerCase()))
+                );
+                
+                mostrarProductos(filtrados);
+                
+                if (filtrados.length === 0) {
+                    mostrarError('No se encontraron productos con esa búsqueda');
+                }
+                
+            } catch (error) {
+                mostrarError('Error en la búsqueda');
+            } finally {
+                mostrarLoading(false);
+            }
+        }
+
+        function mostrarLoading(mostrar) {
+            document.getElementById('loading').style.display = mostrar ? 'block' : 'none';
+            if (mostrar) {
+                document.getElementById('tablaProductos').style.display = 'none';
+            }
+        }
+
+        function mostrarError(mensaje) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = '❌ ' + mensaje;
+            errorDiv.style.display = 'block';
+            
+            setTimeout(() => {
+                errorDiv.style.display = 'none';
+            }, 5000);
+        }
+
+        // Refrescar cada 30 segundos
+        setInterval(cargarProductos, 30000);
+    </script>
+</body>
+</html>

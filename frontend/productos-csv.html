@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Carga de Productos - CSV</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .csv-container {
+            max-width: 800px;
+            margin: 40px auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .file-input {
+            border: 2px dashed #2563eb;
+            padding: 40px;
+            text-align: center;
+            border-radius: 10px;
+            margin: 20px 0;
+            cursor: pointer;
+        }
+        .file-input:hover {
+            background-color: #f0f9ff;
+        }
+        .file-input input {
+            display: none;
+        }
+        .file-label {
+            font-size: 1.1em;
+            color: #2563eb;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .preview-table {
+            width: 100%;
+            margin: 20px 0;
+            border-collapse: collapse;
+        }
+        .preview-table th {
+            background-color: #2563eb;
+            color: white;
+            padding: 10px;
+            font-size: 0.9em;
+        }
+        .preview-table td {
+            padding: 8px;
+            border: 1px solid #ddd;
+            font-size: 0.9em;
+        }
+        .result-box {
+            background-color: #f3f4f6;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            white-space: pre-line;
+            font-family: monospace;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #2563eb;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .btn-secondary {
+            background-color: #6b7280;
+            margin-right: 10px;
+        }
+        .btn-secondary:hover {
+            background-color: #4b5563;
+        }
+        .format-info {
+            background-color: #e0f2fe;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <h1>Carga Masiva de Productos</h1>
+        <div>
+            <a href="admin.html" style="color:white;">⬅ Volver</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="csv-container">
+            <h2>📦 Cargar productos desde archivo CSV</h2>
+            
+            <div class="format-info">
+                <strong>📋 Formato requerido (CSV):</strong><br>
+                código_producto, nombre_producto, nitproveedor, precio_compra, ivacompra, precio_venta<br>
+                <small>Ejemplo: 1,Melocotones,1,25505,19,30351</small><br>
+                <small>El NIT del proveedor debe existir en la base de datos</small>
+            </div>
+            
+            <div class="file-input" onclick="document.getElementById('archivo').click()">
+                <input type="file" id="archivo" accept=".csv" onchange="previewFile(this)">
+                <div class="file-label">📂 Haga clic para seleccionar archivo CSV</div>
+                <div id="fileName" style="margin-top: 10px; color: #666;"></div>
+            </div>
+            
+            <div id="preview" style="display: none;">
+                <h3>Vista previa (primeras 5 líneas):</h3>
+                <table class="preview-table" id="previewTable"></table>
+            </div>
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Cargando productos...</p>
+            </div>
+            
+            <div class="button-group" style="display: flex; gap: 10px;">
+                <button id="btnCargar" onclick="cargarArchivo()" style="flex: 2;" disabled>Cargar productos</button>
+                <button id="btnLimpiar" class="btn-secondary" onclick="limpiarTodo()" style="flex: 1;">Limpiar</button>
+            </div>
+            
+            <div id="resultado" class="result-box" style="display: none;"></div>
+            
+            <div style="margin-top: 20px;">
+                <button onclick="window.location.href='proveedores.html'" class="btn-secondary">
+                    ➕ Verificar Proveedores
+                </button>
+                <button onclick="window.location.href='productos.html'" class="btn-secondary">
+                    📋 Ver Productos
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8080/api/productos';
+        let archivoSeleccionado = null;
+        
+        // Verificar login
+        const usuario = JSON.parse(localStorage.getItem('usuario') || '{}');
+        if (!usuario || !usuario.id) {
+            window.location.href = 'login.html';
+        }
+        
+        function previewFile(input) {
+            archivoSeleccionado = input.files[0];
+            if (archivoSeleccionado) {
+                document.getElementById('fileName').textContent = `📄 ${archivoSeleccionado.name}`;
+                document.getElementById('btnCargar').disabled = false;
+                
+                // Vista previa
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const lines = e.target.result.split('\n').slice(0, 5);
+                    let html = '<tr>';
+                    const headers = lines[0].split(',');
+                    headers.forEach(h => {
+                        html += `<th>${h.trim()}</th>`;
+                    });
+                    html += '</tr>';
+                    
+                    for (let i = 1; i < lines.length; i++) {
+                        if (lines[i].trim()) {
+                            html += '<tr>';
+                            const cols = lines[i].split(',');
+                            cols.forEach(c => {
+                                html += `<td>${c.trim()}</td>`;
+                            });
+                            html += '</tr>';
+                        }
+                    }
+                    
+                    document.getElementById('previewTable').innerHTML = html;
+                    document.getElementById('preview').style.display = 'block';
+                };
+                reader.readAsText(archivoSeleccionado);
+            }
+        }
+        
+        async function cargarArchivo() {
+            if (!archivoSeleccionado) {
+                alert('Seleccione un archivo primero');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('archivo', archivoSeleccionado);
+            
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('resultado').style.display = 'none';
+            document.getElementById('btnCargar').disabled = true;
+            
+            try {
+                const response = await fetch(`${API_URL}/cargar-csv`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                document.getElementById('resultado').textContent = result.mensaje;
+                document.getElementById('resultado').style.display = 'block';
+                
+                if (result.mensaje.includes('exitosamente')) {
+                    document.getElementById('resultado').style.backgroundColor = '#d1fae5';
+                } else {
+                    document.getElementById('resultado').style.backgroundColor = '#fee2e2';
+                }
+            } catch (error) {
+                document.getElementById('resultado').textContent = 'Error al conectar con el servidor';
+                document.getElementById('resultado').style.display = 'block';
+                document.getElementById('resultado').style.backgroundColor = '#fee2e2';
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('btnCargar').disabled = false;
+            }
+        }
+        
+        function limpiarTodo() {
+            archivoSeleccionado = null;
+            document.getElementById('archivo').value = '';
+            document.getElementById('fileName').textContent = '';
+            document.getElementById('preview').style.display = 'none';
+            document.getElementById('resultado').style.display = 'none';
+            document.getElementById('btnCargar').disabled = true;
+        }
+    </script>
+</body>
+</html>

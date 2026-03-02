@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Tienda - Productos</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        .error-message {
+            background-color: #fee2e2;
+            color: #991b1b;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            display: none;
+        }
+        .producto-imagen {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+            border-radius: 8px 8px 0 0;
+        }
+        .producto-precio {
+            font-size: 1.2em;
+            color: #2563eb;
+            font-weight: bold;
+        }
+        .producto-sin-stock {
+            opacity: 0.6;
+        }
+        .btn-agregar {
+            width: 100%;
+            margin-top: 10px;
+        }
+        .btn-agregar:disabled {
+            background-color: #9ca3af;
+            cursor: not-allowed;
+        }
+        .user-welcome {
+            color: white;
+            margin-right: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <h1>Tienda</h1>
+        <div>
+            <span class="user-welcome" id="userWelcome"></span>
+            <a href="carrito.html" style="color:white; margin-right: 1rem;">🛒 Carrito</a>
+            <a href="login.html" id="loginLink" style="color:white;">Iniciar sesión</a>
+            <a href="#" id="logoutLink" style="color:white; display:none;" onclick="logout()">Cerrar sesión</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <h2>Productos Disponibles</h2>
+        
+        <div id="errorMessage" class="error-message"></div>
+        <div id="loading" class="loading">Cargando productos...</div>
+        
+        <div id="productos" class="grid" style="display: none;"></div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8080/api/productos';
+        let productos = [];
+        let usuarioActual = null;
+
+        // Verificar usuario al cargar
+        document.addEventListener('DOMContentLoaded', () => {
+            const usuarioGuardado = localStorage.getItem('usuario');
+            if (usuarioGuardado) {
+                usuarioActual = JSON.parse(usuarioGuardado);
+                actualizarNavbar();
+            }
+            cargarProductos();
+        });
+
+        async function cargarProductos() {
+            const contenedor = document.getElementById("productos");
+            const loading = document.getElementById("loading");
+            const errorDiv = document.getElementById("errorMessage");
+            
+            try {
+                const response = await fetch(API_URL);
+                
+                if (!response.ok) {
+                    throw new Error(`Error HTTP: ${response.status}`);
+                }
+                
+                productos = await response.json();
+                
+                loading.style.display = 'none';
+                
+                if (productos.length === 0) {
+                    contenedor.innerHTML = "<p style='text-align:center; padding:40px;'>No hay productos disponibles</p>";
+                    contenedor.style.display = 'block';
+                    return;
+                }
+
+                contenedor.style.display = 'grid';
+                contenedor.innerHTML = "";
+
+                productos.forEach(p => {
+                    const precioVenta = p.precioVenta || 0;
+                    const imagen = p.imagen || 'https://via.placeholder.com/200x150?text=Producto';
+                    
+                    contenedor.innerHTML += `
+                        <div class="card">
+                            <img src="${imagen}" alt="${p.nombreProducto}" class="producto-imagen">
+                            <h3>${p.nombreProducto}</h3>
+                            <p>Código: ${p.codigoProducto}</p>
+                            <p class="producto-precio">$${precioVenta.toLocaleString()}</p>
+                            <button class="btn-agregar" onclick="agregarAlCarrito(${p.codigoProducto})">Agregar al carrito</button>
+                        </div>
+                    `;
+                });
+                
+            } catch (error) {
+                console.error('Error:', error);
+                loading.style.display = 'none';
+                errorDiv.style.display = 'block';
+                errorDiv.innerHTML = `
+                    <strong>❌ Error al cargar productos</strong><br>
+                    ${error.message}<br>
+                    <small>Asegúrate que el backend esté corriendo en http://localhost:8080</small>
+                `;
+            }
+        }
+
+        function agregarAlCarrito(productoId) {
+            if (!usuarioActual) {
+                alert('Debes iniciar sesión para agregar productos al carrito');
+                window.location.href = 'login.html';
+                return;
+            }
+
+            // Aquí puedes implementar la lógica para agregar al carrito
+            // Por ahora, guardamos en localStorage como ejemplo
+            let carrito = JSON.parse(localStorage.getItem('carrito')) || [];
+            carrito.push({
+                productoId: productoId,
+                usuarioId: usuarioActual.id,
+                fecha: new Date().toISOString()
+            });
+            localStorage.setItem('carrito', JSON.stringify(carrito));
+            
+            alert('✅ Producto agregado al carrito');
+        }
+
+        function actualizarNavbar() {
+            const userWelcome = document.getElementById('userWelcome');
+            const loginLink = document.getElementById('loginLink');
+            const logoutLink = document.getElementById('logoutLink');
+            
+            if (usuarioActual) {
+                userWelcome.textContent = `Hola, ${usuarioActual.nombreCompleto || usuarioActual.usuario}`;
+                loginLink.style.display = 'none';
+                logoutLink.style.display = 'inline';
+            } else {
+                userWelcome.textContent = '';
+                loginLink.style.display = 'inline';
+                logoutLink.style.display = 'none';
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('usuario');
+            localStorage.removeItem('carrito');
+            usuarioActual = null;
+            actualizarNavbar();
+            window.location.href = 'index.html';
+        }
+
+        // Función para verificar el backend (opcional)
+        async function verificarBackend() {
+            try {
+                const response = await fetch(API_URL);
+                if (response.ok) {
+                    console.log('✅ Backend conectado correctamente');
+                } else {
+                    console.error('❌ Error en backend:', response.status);
+                }
+            } catch (error) {
+                console.error('❌ No se puede conectar al backend');
+            }
+        }
+        
+        verificarBackend();
+    </script>
+</body>
+</html>

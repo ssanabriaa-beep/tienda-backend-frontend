@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Gestión de Clientes - Tienda</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .clientes-container {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 30px;
+            margin-top: 20px;
+        }
+        .form-container {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #374151;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        .form-group input:focus {
+            outline: none;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .button-group button {
+            flex: 1;
+        }
+        .btn-secondary {
+            background-color: #6b7280;
+        }
+        .btn-secondary:hover {
+            background-color: #4b5563;
+        }
+        .btn-edit {
+            background-color: #f59e0b;
+            margin-right: 5px;
+        }
+        .btn-edit:hover {
+            background-color: #d97706;
+        }
+        .btn-delete {
+            background-color: #dc2626;
+        }
+        .btn-delete:hover {
+            background-color: #b91c1c;
+        }
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .search-box input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .table-container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            padding: 20px;
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #2563eb;
+            color: white;
+        }
+        tr:hover {
+            background-color: #f5f5f5;
+        }
+        .stats-card {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: inline-block;
+            min-width: 200px;
+        }
+        .stats-card h3 {
+            margin: 0;
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        .stats-card .number {
+            font-size: 32px;
+            font-weight: bold;
+            margin: 5px 0 0 0;
+        }
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        .error-message {
+            background-color: #fee2e2;
+            color: #991b1b;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            display: none;
+        }
+        .success-message {
+            background-color: #d1fae5;
+            color: #065f46;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <h1>Gestión de Clientes</h1>
+        <div>
+            <a href="admin.html" style="color:white; margin-right: 1rem;">⬅ Volver al Panel</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="stats-card">
+            <h3>Total Clientes</h3>
+            <div class="number" id="totalClientes">0</div>
+        </div>
+
+        <div id="errorMessage" class="error-message"></div>
+        <div id="successMessage" class="success-message"></div>
+
+        <div class="clientes-container">
+            <!-- Formulario de registro -->
+            <div class="form-container">
+                <h2 id="formTitle">Registrar Cliente</h2>
+                <form id="clienteForm">
+                    <div class="form-group">
+                        <label for="cedula">Cédula:</label>
+                        <input type="text" id="cedula" placeholder="Ingrese cédula" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="nombreCompleto">Nombre Completo:</label>
+                        <input type="text" id="nombreCompleto" placeholder="Ingrese nombre completo" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="direccion">Dirección:</label>
+                        <input type="text" id="direccion" placeholder="Ingrese dirección" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="telefono">Teléfono:</label>
+                        <input type="text" id="telefono" placeholder="Ingrese teléfono" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="email">Email:</label>
+                        <input type="email" id="email" placeholder="Ingrese email" required>
+                    </div>
+                    
+                    <div class="button-group">
+                        <button type="submit" id="btnGuardar">Guardar Cliente</button>
+                        <button type="button" id="btnCancelar" class="btn-secondary">Cancelar</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Listado de clientes -->
+            <div>
+                <div class="search-box">
+                    <input type="text" id="buscarCedula" placeholder="Buscar por cédula...">
+                    <button onclick="buscarCliente()">🔍 Buscar</button>
+                    <button onclick="cargarClientes()" class="btn-secondary">⟲ Ver Todos</button>
+                </div>
+
+                <div class="table-container">
+                    <div class="loading" id="loading">Cargando clientes...</div>
+                    <table id="tablaClientes" style="display: none;">
+                        <thead>
+                            <tr>
+                                <th>Cédula</th>
+                                <th>Nombre</th>
+                                <th>Dirección</th>
+                                <th>Teléfono</th>
+                                <th>Email</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="clientesBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8080/api/clientes';
+        let modoEdicion = false;
+        let cedulaEditando = null;
+
+        // Verificar login
+        const usuario = JSON.parse(localStorage.getItem('usuario') || '{}');
+        if (!usuario || !usuario.id) {
+            window.location.href = 'login.html';
+        }
+
+        // Cargar clientes al iniciar
+        document.addEventListener('DOMContentLoaded', cargarClientes);
+
+        // Manejar envío del formulario
+        document.getElementById('clienteForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            if (modoEdicion) {
+                await actualizarCliente();
+            } else {
+                await crearCliente();
+            }
+        });
+
+        // Cancelar edición
+        document.getElementById('btnCancelar').addEventListener('click', () => {
+            resetFormulario();
+        });
+
+        async function crearCliente() {
+            const clienteData = {
+                cedula: document.getElementById('cedula').value.trim(),
+                nombreCompleto: document.getElementById('nombreCompleto').value.trim(),
+                direccion: document.getElementById('direccion').value.trim(),
+                telefono: document.getElementById('telefono').value.trim(),
+                email: document.getElementById('email').value.trim()
+            };
+
+            // Validar campos
+            for (let key in clienteData) {
+                if (!clienteData[key]) {
+                    mostrarError('Todos los campos son obligatorios');
+                    return;
+                }
+            }
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(clienteData)
+                });
+
+                if (response.ok) {
+                    mostrarExito('Cliente creado exitosamente');
+                    resetFormulario();
+                    cargarClientes();
+                } else {
+                    const error = await response.json();
+                    mostrarError(error.error || 'Error al crear cliente');
+                }
+            } catch (error) {
+                mostrarError('Error de conexión con el servidor');
+            }
+        }
+
+        async function actualizarCliente() {
+            const clienteData = {
+                cedula: document.getElementById('cedula').value.trim(),
+                nombreCompleto: document.getElementById('nombreCompleto').value.trim(),
+                direccion: document.getElementById('direccion').value.trim(),
+                telefono: document.getElementById('telefono').value.trim(),
+                email: document.getElementById('email').value.trim()
+            };
+
+            try {
+                const response = await fetch(`${API_URL}/${cedulaEditando}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(clienteData)
+                });
+
+                if (response.ok) {
+                    mostrarExito('Cliente actualizado exitosamente');
+                    resetFormulario();
+                    cargarClientes();
+                } else {
+                    const error = await response.json();
+                    mostrarError(error.error || 'Error al actualizar cliente');
+                }
+            } catch (error) {
+                mostrarError('Error de conexión con el servidor');
+            }
+        }
+
+        async function cargarClientes() {
+            mostrarLoading(true);
+            
+            try {
+                const response = await fetch(API_URL);
+                const clientes = await response.json();
+                
+                document.getElementById('totalClientes').textContent = clientes.length;
+                
+                const tbody = document.getElementById('clientesBody');
+                tbody.innerHTML = '';
+
+                if (clientes.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center">No hay clientes registrados</td></tr>';
+                } else {
+                    clientes.forEach(c => {
+                        tbody.innerHTML += `
+                            <tr>
+                                <td><strong>${c.cedula}</strong></td>
+                                <td>${c.nombreCompleto}</td>
+                                <td>${c.direccion}</td>
+                                <td>${c.telefono}</td>
+                                <td>${c.email}</td>
+                                <td>
+                                    <button class="btn-edit" onclick="editarCliente('${c.cedula}')">Editar</button>
+                                    <button class="btn-delete" onclick="eliminarCliente('${c.cedula}')">Eliminar</button>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                }
+                
+                document.getElementById('tablaClientes').style.display = 'table';
+                
+            } catch (error) {
+                mostrarError('Error al cargar clientes');
+            } finally {
+                mostrarLoading(false);
+            }
+        }
+
+        async function buscarCliente() {
+            const cedula = document.getElementById('buscarCedula').value.trim();
+            
+            if (!cedula) {
+                cargarClientes();
+                return;
+            }
+
+            mostrarLoading(true);
+            
+            try {
+                const response = await fetch(`${API_URL}/${cedula}`);
+                
+                if (response.ok) {
+                    const cliente = await response.json();
+                    const tbody = document.getElementById('clientesBody');
+                    tbody.innerHTML = `
+                        <tr>
+                            <td><strong>${cliente.cedula}</strong></td>
+                            <td>${cliente.nombreCompleto}</td>
+                            <td>${cliente.direccion}</td>
+                            <td>${cliente.telefono}</td>
+                            <td>${cliente.email}</td>
+                            <td>
+                                <button class="btn-edit" onclick="editarCliente('${cliente.cedula}')">Editar</button>
+                                <button class="btn-delete" onclick="eliminarCliente('${cliente.cedula}')">Eliminar</button>
+                            </td>
+                        </tr>
+                    `;
+                    document.getElementById('tablaClientes').style.display = 'table';
+                } else {
+                    mostrarError('Cliente no encontrado');
+                    cargarClientes();
+                }
+            } catch (error) {
+                mostrarError('Error en la búsqueda');
+            } finally {
+                mostrarLoading(false);
+            }
+        }
+
+        async function editarCliente(cedula) {
+            try {
+                const response = await fetch(`${API_URL}/${cedula}`);
+                const cliente = await response.json();
+                
+                document.getElementById('cedula').value = cliente.cedula;
+                document.getElementById('nombreCompleto').value = cliente.nombreCompleto;
+                document.getElementById('direccion').value = cliente.direccion;
+                document.getElementById('telefono').value = cliente.telefono;
+                document.getElementById('email').value = cliente.email;
+                
+                modoEdicion = true;
+                cedulaEditando = cedula;
+                document.getElementById('formTitle').textContent = 'Editar Cliente';
+                document.getElementById('btnGuardar').textContent = 'Actualizar Cliente';
+                
+                // Deshabilitar campo cédula en edición
+                document.getElementById('cedula').disabled = true;
+                
+            } catch (error) {
+                mostrarError('Error al cargar datos del cliente');
+            }
+        }
+
+        async function eliminarCliente(cedula) {
+            if (!confirm('¿Está seguro de eliminar este cliente?')) return;
+            
+            try {
+                const response = await fetch(`${API_URL}/${cedula}`, {
+                    method: 'DELETE'
+                });
+                
+                if (response.ok) {
+                    mostrarExito('Cliente eliminado correctamente');
+                    cargarClientes();
+                    
+                    // Si estábamos editando este cliente, resetear formulario
+                    if (cedulaEditando === cedula) {
+                        resetFormulario();
+                    }
+                } else {
+                    const error = await response.json();
+                    mostrarError(error.error || 'Error al eliminar cliente');
+                }
+            } catch (error) {
+                mostrarError('Error de conexión con el servidor');
+            }
+        }
+
+        function resetFormulario() {
+            document.getElementById('clienteForm').reset();
+            modoEdicion = false;
+            cedulaEditando = null;
+            document.getElementById('formTitle').textContent = 'Registrar Cliente';
+            document.getElementById('btnGuardar').textContent = 'Guardar Cliente';
+            document.getElementById('cedula').disabled = false;
+        }
+
+        function mostrarLoading(mostrar) {
+            document.getElementById('loading').style.display = mostrar ? 'block' : 'none';
+            if (mostrar) {
+                document.getElementById('tablaClientes').style.display = 'none';
+            }
+        }
+
+        function mostrarError(mensaje) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = '❌ ' + mensaje;
+            errorDiv.style.display = 'block';
+            
+            setTimeout(() => {
+                errorDiv.style.display = 'none';
+            }, 5000);
+        }
+
+        function mostrarExito(mensaje) {
+            const successDiv = document.getElementById('successMessage');
+            successDiv.textContent = '✅ ' + mensaje;
+            successDiv.style.display = 'block';
+            
+            setTimeout(() => {
+                successDiv.style.display = 'none';
+            }, 3000);
+        }
+
+        // Refrescar cada 30 segundos
+        setInterval(cargarClientes, 30000);
+    </script>
+</body>
+</html>

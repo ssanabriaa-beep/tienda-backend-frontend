@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Listado de Proveedores - Tienda</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .proveedores-container {
+            margin-top: 20px;
+        }
+        .table-container {
+            overflow-x: auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            padding: 20px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #2563eb;
+            color: white;
+        }
+        tr:hover {
+            background-color: #f5f5f5;
+        }
+        .stats-card {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: inline-block;
+            min-width: 200px;
+        }
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <h1>Proveedores</h1>
+        <div>
+            <a href="admin.html" style="color:white;">⬅ Volver al Panel</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <h2>Listado de Proveedores</h2>
+        
+        <div class="stats-card">
+            <h3>Total Proveedores</h3>
+            <div class="number" id="totalProveedores">0</div>
+        </div>
+
+        <div class="table-container">
+            <div class="loading" id="loading">Cargando proveedores...</div>
+            <table id="tablaProveedores" style="display: none;">
+                <thead>
+                    <tr>
+                        <th>NIT</th>
+                        <th>Nombre</th>
+                        <th>Dirección</th>
+                        <th>Teléfono</th>
+                        <th>Ciudad</th>
+                    </tr>
+                </thead>
+                <tbody id="proveedoresBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8080/api/proveedores';
+        
+        document.addEventListener('DOMContentLoaded', cargarProveedores);
+
+        async function cargarProveedores() {
+            try {
+                const response = await fetch(API_URL);
+                const proveedores = await response.json();
+                
+                document.getElementById('totalProveedores').textContent = proveedores.length;
+                
+                const tbody = document.getElementById('proveedoresBody');
+                tbody.innerHTML = '';
+                
+                proveedores.forEach(p => {
+                    tbody.innerHTML += `
+                        <tr>
+                            <td><strong>${p.nit}</strong></td>
+                            <td>${p.nombreProveedor}</td>
+                            <td>${p.direccion}</td>
+                            <td>${p.telefono}</td>
+                            <td>${p.ciudad}</td>
+                        </tr>
+                    `;
+                });
+                
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('tablaProveedores').style.display = 'table';
+                
+            } catch (error) {
+                document.getElementById('loading').innerHTML = 'Error al cargar proveedores';
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Gestión de Usuarios</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .crud-container {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 30px;
+            margin-top: 20px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .table-container {
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #2563eb;
+            color: white;
+        }
+        tr:hover {
+            background-color: #f5f5f5;
+        }
+        .btn-edit {
+            background-color: #f59e0b;
+            margin-right: 5px;
+        }
+        .btn-delete {
+            background-color: #dc2626;
+        }
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <h1>Gestión de Usuarios</h1>
+        <div>
+            <a href="admin.html" style="color:white; margin-right: 1rem;">⬅ Volver</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="crud-container">
+            <!-- Formulario -->
+            <div class="form-container" style="margin:0">
+                <h2>Registrar Usuario</h2>
+                <form id="usuarioForm">
+                    <div class="form-group">
+                        <label>Cédula:</label>
+                        <input type="text" id="cedula" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Nombre Completo:</label>
+                        <input type="text" id="nombreCompleto" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Email:</label>
+                        <input type="email" id="email" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Usuario:</label>
+                        <input type="text" id="usuario" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Contraseña:</label>
+                        <input type="password" id="password" required>
+                    </div>
+                    <div class="button-group">
+                        <button type="submit" id="btnGuardar">Guardar</button>
+                        <button type="button" id="btnCancelar" style="background-color:#6b7280">Cancelar</button>
+                    </div>
+                </form>
+            </div>
+            
+            <!-- Listado -->
+            <div>
+                <div class="search-box">
+                    <input type="text" id="buscarCedula" placeholder="Buscar por cédula...">
+                    <button onclick="buscarUsuario()">Buscar</button>
+                    <button onclick="cargarUsuarios()" style="background-color:#6b7280">Ver Todos</button>
+                </div>
+                
+                <div class="table-container">
+                    <table id="tablaUsuarios">
+                        <thead>
+                            <tr>
+                                <th>Cédula</th>
+                                <th>Nombre</th>
+                                <th>Email</th>
+                                <th>Usuario</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usuariosBody">
+                            <tr>
+                                <td colspan="5" style="text-align:center">Cargando...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8080/api/usuarios';
+        
+        // Verificar login
+        const usuario = JSON.parse(localStorage.getItem('usuario') || '{}');
+        if (!usuario || !usuario.id) {
+            window.location.href = 'login.html';
+        }
+        
+        // Cargar usuarios al inicio
+        document.addEventListener('DOMContentLoaded', cargarUsuarios);
+        
+        // Manejar envío del formulario
+        document.getElementById('usuarioForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const usuarioData = {
+                cedula: document.getElementById('cedula').value,
+                nombreCompleto: document.getElementById('nombreCompleto').value,
+                email: document.getElementById('email').value,
+                usuario: document.getElementById('usuario').value,
+                password: document.getElementById('password').value
+            };
+            
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(usuarioData)
+                });
+                
+                if (response.ok) {
+                    alert('Usuario creado exitosamente');
+                    document.getElementById('usuarioForm').reset();
+                    cargarUsuarios();
+                } else {
+                    const error = await response.json();
+                    alert('Error: ' + error.error);
+                }
+            } catch (error) {
+                alert('Error al conectar con el servidor');
+            }
+        });
+        
+        // Cancelar
+        document.getElementById('btnCancelar').addEventListener('click', () => {
+            document.getElementById('usuarioForm').reset();
+        });
+        
+        // Cargar usuarios
+        async function cargarUsuarios() {
+            try {
+                const response = await fetch(API_URL);
+                const usuarios = await response.json();
+                
+                const tbody = document.getElementById('usuariosBody');
+                tbody.innerHTML = '';
+                
+                if (usuarios.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center">No hay usuarios registrados</td></tr>';
+                    return;
+                }
+                
+                usuarios.forEach(u => {
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${u.cedula}</td>
+                            <td>${u.nombreCompleto}</td>
+                            <td>${u.email}</td>
+                            <td>${u.usuario}</td>
+                            <td>
+                                <button class="btn-edit" onclick="editarUsuario('${u.cedula}')">Editar</button>
+                                <button class="btn-delete" onclick="eliminarUsuario('${u.cedula}')">Eliminar</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+        
+        // Buscar usuario
+        async function buscarUsuario() {
+            const cedula = document.getElementById('buscarCedula').value.trim();
+            if (!cedula) {
+                cargarUsuarios();
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_URL}/${cedula}`);
+                if (response.ok) {
+                    const usuario = await response.json();
+                    const tbody = document.getElementById('usuariosBody');
+                    tbody.innerHTML = `
+                        <tr>
+                            <td>${usuario.cedula}</td>
+                            <td>${usuario.nombreCompleto}</td>
+                            <td>${usuario.email}</td>
+                            <td>${usuario.usuario}</td>
+                            <td>
+                                <button class="btn-edit" onclick="editarUsuario('${usuario.cedula}')">Editar</button>
+                                <button class="btn-delete" onclick="eliminarUsuario('${usuario.cedula}')">Eliminar</button>
+                            </td>
+                        </tr>
+                    `;
+                } else {
+                    alert('Usuario no encontrado');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+        
+        // Editar usuario
+        async function editarUsuario(cedula) {
+            try {
+                const response = await fetch(`${API_URL}/${cedula}`);
+                const usuario = await response.json();
+                
+                document.getElementById('cedula').value = usuario.cedula;
+                document.getElementById('nombreCompleto').value = usuario.nombreCompleto;
+                document.getElementById('email').value = usuario.email;
+                document.getElementById('usuario').value = usuario.usuario;
+                document.getElementById('password').value = '';
+                
+                // Cambiar comportamiento del botón guardar
+                const btnGuardar = document.getElementById('btnGuardar');
+                btnGuardar.textContent = 'Actualizar';
+                btnGuardar.onclick = async (e) => {
+                    e.preventDefault();
+                    
+                    const usuarioActualizado = {
+                        cedula: document.getElementById('cedula').value,
+                        nombreCompleto: document.getElementById('nombreCompleto').value,
+                        email: document.getElementById('email').value,
+                        usuario: document.getElementById('usuario').value
+                    };
+                    
+                    const password = document.getElementById('password').value;
+                    if (password) {
+                        usuarioActualizado.password = password;
+                    }
+                    
+                    try {
+                        const response = await fetch(`${API_URL}/${cedula}`, {
+                            method: 'PUT',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify(usuarioActualizado)
+                        });
+                        
+                        if (response.ok) {
+                            alert('Usuario actualizado');
+                            document.getElementById('usuarioForm').reset();
+                            btnGuardar.textContent = 'Guardar';
+                            btnGuardar.onclick = null;
+                            cargarUsuarios();
+                        } else {
+                            const error = await response.json();
+                            alert('Error: ' + error.error);
+                        }
+                    } catch (error) {
+                        alert('Error al actualizar');
+                    }
+                };
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+        
+        // Eliminar usuario
+        async function eliminarUsuario(cedula) {
+            if (!confirm('¿Está seguro de eliminar este usuario?')) return;
+            
+            try {
+                const response = await fetch(`${API_URL}/${cedula}`, {
+                    method: 'DELETE'
+                });
+                
+                if (response.ok) {
+                    alert('Usuario eliminado');
+                    cargarUsuarios();
+                } else {
+                    const error = await response.json();
+                    alert('Error: ' + error.error);
+                }
+            } catch (error) {
+                alert('Error al eliminar');
+            }
+        }
+    </script>
+</body>
+</html>
