@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Registro de Ventas - Tienda</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .ventas-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-top: 20px;
+        }
+        .form-section {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .productos-section {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f9fafb;
+            border-radius: 10px;
+        }
+        .producto-item {
+            background: white;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #2563eb;
+        }
+        .producto-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        .producto-row input, .producto-row select {
+            flex: 1;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            min-width: 120px;
+        }
+        .total-display {
+            background: #2563eb;
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        .total-display h3 {
+            margin: 0 0 10px 0;
+        }
+        .total-display .total {
+            font-size: 2em;
+            font-weight: bold;
+        }
+        .btn-eliminar {
+            background-color: #dc2626;
+            padding: 5px 10px;
+            font-size: 12px;
+        }
+        .search-result {
+            background: #e0f2fe;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+            display: none;
+        }
+        .producto-info {
+            background: #f0fdf4;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+            display: none;
+            font-size: 14px;
+        }
+        .btn-volver {
+            background-color: #6b7280;
+            margin-right: 10px;
+        }
+        .venta-exitosa {
+            background: #10b981;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            text-align: center;
+            display: none;
+        }
+        @media (max-width: 768px) {
+            .ventas-container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <h1>💰 Registrar Nueva Venta</h1>
+        <div>
+            <a href="admin.html" style="color:white; margin-right: 1rem;">⬅ Volver al Panel</a>
+            <a href="reportes.html" style="color:white;">📊 Reportes</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="ventas-container">
+            <!-- Buscar Cliente -->
+            <div class="form-section">
+                <h3>📋 Datos del Cliente</h3>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <input type="text" id="buscarCedula" placeholder="Cédula del cliente" style="flex: 2;">
+                    <button onclick="buscarCliente()">🔍 Buscar Cliente</button>
+                    <button onclick="abrirRegistroCliente()" style="background-color: #10b981;">➕ Nuevo Cliente</button>
+                </div>
+                <div id="clienteInfo" class="search-result"></div>
+                
+                <h3 style="margin-top: 20px;">👤 Usuario Vendedor</h3>
+                <div style="display: flex; gap: 10px;">
+                    <input type="text" id="usuarioCedula" placeholder="Cédula del vendedor" style="flex: 1;">
+                    <button onclick="buscarVendedor()">Buscar Vendedor</button>
+                </div>
+                <div id="vendedorInfo" class="search-result"></div>
+            </div>
+
+            <!-- Totales -->
+            <div class="total-display">
+                <h3>💰 Totales de la Venta</h3>
+                <p>Subtotal: $<span id="subtotal">0</span></p>
+                <p>IVA Total: $<span id="totalIva">0</span></p>
+                <hr style="margin: 10px 0; border-color: rgba(255,255,255,0.3);">
+                <h3>Total con IVA: $<span id="totalConIva" class="total">0</span></h3>
+            </div>
+        </div>
+
+        <!-- Productos (máximo 3) -->
+        <div class="form-section">
+            <h3>🛒 Productos (Máximo 3 por venta)</h3>
+            <div id="productosContainer"></div>
+            <button id="agregarProductoBtn" onclick="agregarProducto()" style="margin-top: 10px;">+ Agregar Producto</button>
+            
+            <div id="ventaExitosa" class="venta-exitosa"></div>
+            
+            <div style="margin-top: 20px; display: flex; gap: 10px;">
+                <button onclick="confirmarVenta()" style="background-color: #10b981; flex: 2;">✅ Confirmar Venta</button>
+                <button onclick="resetearFormulario()" style="background-color: #6b7280; flex: 1;">⟳ Limpiar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8080/api';
+        let productosVenta = [];
+        let clienteSeleccionado = null;
+        let vendedorSeleccionado = null;
+
+        // Verificar login
+        const usuario = JSON.parse(localStorage.getItem('usuario') || '{}');
+        if (!usuario || !usuario.id) {
+            window.location.href = 'login.html';
+        }
+
+        function agregarProducto() {
+            if (productosVenta.length >= 3) {
+                alert('⚠️ Máximo 3 productos por venta');
+                return;
+            }
+            
+            const index = productosVenta.length;
+            productosVenta.push({
+                index: index,
+                codigoProducto: null,
+                nombreProducto: null,
+                cantidad: 1,
+                valorUnitario: 0,
+                valorTotal: 0,
+                iva: 0
+            });
+            
+            renderizarProductos();
+        }
+
+        function renderizarProductos() {
+            const container = document.getElementById('productosContainer');
+            container.innerHTML = '';
+            
+            productosVenta.forEach((p, i) => {
+                container.innerHTML += `
+                    <div class="producto-item" id="producto-${i}">
+                        <div class="producto-row">
+                            <input type="number" placeholder="Código producto" id="codigo-${i}" onchange="buscarProducto(${i})" style="flex: 2;">
+                            <button onclick="buscarProducto(${i})" style="width: auto;">🔍 Buscar</button>
+                            ${productosVenta.length > 1 ? `<button class="btn-eliminar" onclick="eliminarProducto(${i})">✖ Eliminar</button>` : ''}
+                        </div>
+                        <div id="productoInfo-${i}" class="producto-info"></div>
+                        <div class="producto-row">
+                            <label>Cantidad:</label>
+                            <input type="number" placeholder="Cantidad" id="cantidad-${i}" value="${p.cantidad}" onchange="actualizarCantidad(${i})" min="1" style="flex: 1;">
+                            <span style="flex: 1;">Valor unitario: $<span id="valorUnitario-${i}">0</span></span>
+                            <span style="flex: 1; font-weight: bold;">Total: $<span id="valorTotalProducto-${i}">0</span></span>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            actualizarTotales();
+        }
+
+        async function buscarProducto(index) {
+            const codigoInput = document.getElementById(`codigo-${index}`);
+            const codigo = codigoInput.value.trim();
+            
+            if (!codigo) {
+                alert('Ingrese un código de producto');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_URL}/productos/${codigo}`);
+                if (response.ok) {
+                    const producto = await response.json();
+                    productosVenta[index].codigoProducto = producto.codigoProducto;
+                    productosVenta[index].nombreProducto = producto.nombreProducto;
+                    productosVenta[index].valorUnitario = producto.precioVenta;
+                    productosVenta[index].iva = producto.ivacompra || 19;
+                    
+                    const infoDiv = document.getElementById(`productoInfo-${index}`);
+                    infoDiv.style.display = 'block';
+                    infoDiv.innerHTML = `
+                        <strong>✅ ${producto.nombreProducto}</strong><br>
+                        Precio: $${producto.precioVenta.toLocaleString()} | IVA: ${producto.ivacompra || 19}%
+                    `;
+                    
+                    actualizarCantidad(index);
+                } else {
+                    alert('❌ Producto no encontrado');
+                    productosVenta[index].codigoProducto = null;
+                }
+            } catch (error) {
+                alert('❌ Error al buscar producto');
+            }
+        }
+
+        function actualizarCantidad(index) {
+            const cantidadInput = document.getElementById(`cantidad-${index}`);
+            let cantidad = parseInt(cantidadInput.value);
+            if (isNaN(cantidad) || cantidad < 1) cantidad = 1;
+            
+            productosVenta[index].cantidad = cantidad;
+            const totalProducto = productosVenta[index].valorUnitario * cantidad;
+            productosVenta[index].valorTotal = totalProducto;
+            
+            document.getElementById(`valorUnitario-${index}`).textContent = productosVenta[index].valorUnitario.toLocaleString();
+            document.getElementById(`valorTotalProducto-${index}`).textContent = totalProducto.toLocaleString();
+            
+            actualizarTotales();
+        }
+
+        function eliminarProducto(index) {
+            productosVenta.splice(index, 1);
+            renderizarProductos();
+        }
+
+        function actualizarTotales() {
+            let subtotal = 0;
+            let totalIva = 0;
+            
+            productosVenta.forEach(p => {
+                if (p.codigoProducto) {
+                    subtotal += p.valorTotal;
+                    totalIva += p.valorTotal * (p.iva / 100);
+                }
+            });
+            
+            const totalConIva = subtotal + totalIva;
+            
+            document.getElementById('subtotal').textContent = subtotal.toLocaleString();
+            document.getElementById('totalIva').textContent = totalIva.toLocaleString();
+            document.getElementById('totalConIva').textContent = totalConIva.toLocaleString();
+        }
+
+        async function buscarCliente() {
+            const cedula = document.getElementById('buscarCedula').value.trim();
+            if (!cedula) {
+                alert('Ingrese una cédula');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_URL}/clientes/${cedula}`);
+                if (response.ok) {
+                    const cliente = await response.json();
+                    clienteSeleccionado = cliente;
+                    const infoDiv = document.getElementById('clienteInfo');
+                    infoDiv.style.display = 'block';
+                    infoDiv.innerHTML = `
+                        <strong>✅ ${cliente.nombreCompleto}</strong><br>
+                        📧 ${cliente.email}<br>
+                        📞 ${cliente.telefono}<br>
+                        📍 ${cliente.direccion}
+                    `;
+                } else {
+                    alert('❌ Cliente no encontrado. Regístrelo primero.');
+                    clienteSeleccionado = null;
+                }
+            } catch (error) {
+                alert('❌ Error al buscar cliente');
+            }
+        }
+
+        function abrirRegistroCliente() {
+            window.location.href = 'clientes.html';
+        }
+
+        async function buscarVendedor() {
+            const cedula = document.getElementById('usuarioCedula').value.trim();
+            if (!cedula) {
+                alert('Ingrese una cédula');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_URL}/usuarios/${cedula}`);
+                if (response.ok) {
+                    const vendedor = await response.json();
+                    vendedorSeleccionado = vendedor;
+                    const infoDiv = document.getElementById('vendedorInfo');
+                    infoDiv.style.display = 'block';
+                    infoDiv.innerHTML = `
+                        <strong>✅ ${vendedor.nombreCompleto}</strong><br>
+                        👤 Usuario: ${vendedor.usuario}<br>
+                        📧 ${vendedor.email}
+                    `;
+                } else {
+                    alert('❌ Vendedor no encontrado');
+                    vendedorSeleccionado = null;
+                }
+            } catch (error) {
+                alert('❌ Error al buscar vendedor');
+            }
+        }
+
+        async function confirmarVenta() {
+            if (!clienteSeleccionado) {
+                alert('❌ Debe seleccionar un cliente');
+                return;
+            }
+            if (!vendedorSeleccionado) {
+                alert('❌ Debe seleccionar un vendedor');
+                return;
+            }
+            
+            const productosValidos = productosVenta.filter(p => p.codigoProducto);
+            if (productosValidos.length === 0) {
+                alert('❌ Debe agregar al menos un producto válido');
+                return;
+            }
+            
+            const ventaData = {
+                cedulaCliente: clienteSeleccionado.cedula,
+                cedulaUsuario: vendedorSeleccionado.cedula,
+                productos: productosValidos.map(p => ({
+                    codigoProducto: p.codigoProducto,
+                    cantidad: p.cantidad,
+                    valorUnitario: p.valorUnitario,
+                    valorTotal: p.valorTotal,
+                    iva: p.iva
+                }))
+            };
+            
+            try {
+                const response = await fetch(`${API_URL}/ventas/registrar`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(ventaData)
+                });
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    const exitosoDiv = document.getElementById('ventaExitosa');
+                    exitosoDiv.style.display = 'block';
+                    exitosoDiv.innerHTML = `
+                        ✅ ${result.mensaje}<br>
+                        📄 Código de venta: <strong>${result.codigoVenta}</strong><br>
+                        💰 Total: $${result.totalConIva.toLocaleString()}
+                    `;
+                    
+                    // Limpiar formulario después de 3 segundos
+                    setTimeout(() => {
+                        resetearFormulario();
+                        exitosoDiv.style.display = 'none';
+                    }, 4000);
+                } else {
+                    const error = await response.json();
+                    alert('❌ Error: ' + (error.error || 'Error al registrar venta'));
+                }
+            } catch (error) {
+                alert('❌ Error al registrar venta');
+            }
+        }
+
+        function resetearFormulario() {
+            productosVenta = [];
+            clienteSeleccionado = null;
+            vendedorSeleccionado = null;
+            document.getElementById('buscarCedula').value = '';
+            document.getElementById('usuarioCedula').value = '';
+            document.getElementById('clienteInfo').style.display = 'none';
+            document.getElementById('vendedorInfo').style.display = 'none';
+            agregarProducto();
+            actualizarTotales();
+        }
+
+        // Inicializar con un producto
+        agregarProducto();
+    </script>
+</body>
+</html>

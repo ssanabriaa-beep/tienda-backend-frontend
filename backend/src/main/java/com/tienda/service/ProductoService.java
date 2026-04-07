@@ -1,20 +1,20 @@
 package com.tienda.service;
 
-import org.springframework.stereotype.Service;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.multipart.MultipartFile;
-
-import com.tienda.repository.ProductoRepository;
-import com.tienda.repository.ProveedorRepository;
-import com.tienda.model.Producto;
-import com.tienda.model.Proveedor;
-
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+
+import com.tienda.model.Producto;
+import com.tienda.model.Proveedor;
+import com.tienda.repository.ProductoRepository;
+import com.tienda.repository.ProveedorRepository;
 
 @Service
 public class ProductoService {
@@ -26,11 +26,16 @@ public class ProductoService {
     private ProveedorRepository proveedorRepository;
     
     public List<Producto> listarTodos() {
-        return productoRepository.findAll();
-    }
+    return productoRepository.findAll();
+}
     
     public Optional<Producto> buscarPorCodigo(Long codigo) {
-        return productoRepository.findByCodigoProducto(codigo);
+        try {
+            return productoRepository.findByCodigoProducto(codigo);
+        } catch (Exception e) {
+            System.out.println("Error en buscarPorCodigo: " + e.getMessage());
+            return Optional.empty();
+        }
     }
     
     @Transactional
@@ -54,21 +59,22 @@ public class ProductoService {
             String linea;
             int lineaNum = 0;
             
-            // Limpiar productos existentes
-            productoRepository.deleteAll();
-            resultado.append("Productos anteriores eliminados.\n");
-            
             while ((linea = br.readLine()) != null) {
                 lineaNum++;
                 linea = linea.trim();
                 
                 if (linea.isEmpty()) continue;
                 
+                // Limpiar BOM si existe
+                if (lineaNum == 1 && linea.startsWith("\uFEFF")) {
+                    linea = linea.substring(1);
+                }
+                
                 String[] campos = linea.split(",");
                 
                 if (campos.length < 6) {
                     fallidos++;
-                    resultado.append("Línea ").append(lineaNum).append(": formato incorrecto\n");
+                    resultado.append("Línea ").append(lineaNum).append(": formato incorrecto (se esperaban 6 columnas)\n");
                     continue;
                 }
                 
@@ -76,7 +82,8 @@ public class ProductoService {
                     Producto producto = new Producto();
                     
                     // código_producto
-                    producto.setCodigoProducto(Long.parseLong(campos[0].trim()));
+                    Long codigo = Long.parseLong(campos[0].trim());
+                    producto.setCodigoProducto(codigo);
                     
                     // nombre_producto
                     producto.setNombreProducto(campos[1].trim());

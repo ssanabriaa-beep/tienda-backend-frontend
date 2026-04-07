@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Reportes - Tienda</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .reportes-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 30px;
+            margin-top: 20px;
+        }
+        
+        .reporte-card {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .reporte-header {
+            background: #2563eb;
+            color: white;
+            padding: 15px;
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+        
+        .reporte-body {
+            padding: 15px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        
+        th, td {
+            padding: 10px 8px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        th {
+            background-color: #f3f4f6;
+            position: sticky;
+            top: 0;
+        }
+        
+        .total-general {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            border-radius: 10px;
+            margin-top: 30px;
+        }
+        
+        .total-general span {
+            font-size: 2.5em;
+            font-weight: bold;
+            display: block;
+        }
+        
+        .btn-refresh {
+            background-color: #6b7280;
+            margin-bottom: 15px;
+            width: 100%;
+            padding: 8px;
+        }
+        
+        .btn-refresh:hover {
+            background-color: #4b5563;
+        }
+        
+        .reporte-footer {
+            background: #f9fafb;
+            padding: 10px;
+            text-align: center;
+            font-size: 12px;
+            color: #666;
+            border-top: 1px solid #e5e7eb;
+        }
+        
+        @media (max-width: 900px) {
+            .reportes-container {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .badge {
+            background-color: #e0f2fe;
+            color: #0369a1;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 11px;
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <h1>📊 Reportes del Sistema</h1>
+        <div>
+            <a href="admin.html" style="color:white; margin-right: 1rem;">⬅ Volver al Panel</a>
+            <a href="ventas.html" style="color:white;">🛒 Nueva Venta</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="reportes-container">
+            <!-- Reporte 1: Listado de Usuarios -->
+            <div class="reporte-card">
+                <div class="reporte-header">
+                    👥 Listado de Usuarios
+                </div>
+                <div class="reporte-body">
+                    <button class="btn-refresh" onclick="cargarUsuarios()">⟳ Actualizar</button>
+                    <div id="usuariosLista">
+                        <p style="text-align:center;">Cargando...</p>
+                    </div>
+                </div>
+                <div class="reporte-footer">
+                    Total: <span id="totalUsuarios">0</span> usuarios
+                </div>
+            </div>
+
+            <!-- Reporte 2: Listado de Clientes -->
+            <div class="reporte-card">
+                <div class="reporte-header">
+                    👤 Listado de Clientes
+                </div>
+                <div class="reporte-body">
+                    <button class="btn-refresh" onclick="cargarClientes()">⟳ Actualizar</button>
+                    <div id="clientesLista">
+                        <p style="text-align:center;">Cargando...</p>
+                    </div>
+                </div>
+                <div class="reporte-footer">
+                    Total: <span id="totalClientes">0</span> clientes
+                </div>
+            </div>
+
+            <!-- Reporte 3: Total Ventas por Cliente -->
+            <div class="reporte-card">
+                <div class="reporte-header">
+                    💰 Total Ventas por Cliente
+                </div>
+                <div class="reporte-body">
+                    <button class="btn-refresh" onclick="cargarVentasPorCliente()">⟳ Actualizar</button>
+                    <div id="ventasClienteLista">
+                        <p style="text-align:center;">Cargando...</p>
+                    </div>
+                </div>
+                <div class="reporte-footer">
+                    Total ventas: $<span id="totalVentasGeneral">0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Total General de Ventas -->
+        <div class="total-general" id="totalGeneral">
+            📊 TOTAL GENERAL DE VENTAS<br>
+            <span>$0</span>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8080/api';
+        
+        // Verificar login
+        const usuario = JSON.parse(localStorage.getItem('usuario') || '{}');
+        if (!usuario || !usuario.id) {
+            window.location.href = 'login.html';
+        }
+        
+        // Cargar Usuarios
+        async function cargarUsuarios() {
+            try {
+                const response = await fetch(`${API_URL}/reportes/usuarios`);
+                const data = await response.json();
+                
+                document.getElementById('totalUsuarios').textContent = data.length;
+                
+                if (data.length === 0) {
+                    document.getElementById('usuariosLista').innerHTML = '<p style="text-align:center; color:#666;">No hay usuarios registrados</p>';
+                    return;
+                }
+                
+                let html = '<table><thead><tr><th>Cédula</th><th>Nombre</th><th>Usuario</th><th>Email</th></tr></thead><tbody>';
+                
+                data.forEach(u => {
+                    html += `<tr>
+                        <td>${u.cedula || '-'}</td>
+                        <td>${u.nombreCompleto || u.nombre || '-'}</td>
+                        <td>${u.usuario || '-'}</td>
+                        <td>${u.email || '-'}</td>
+                    </tr>`;
+                });
+                
+                html += '</tbody></table>';
+                document.getElementById('usuariosLista').innerHTML = html;
+                
+            } catch (error) {
+                document.getElementById('usuariosLista').innerHTML = '<p style="color:red;">❌ Error al cargar usuarios</p>';
+            }
+        }
+        
+        // Cargar Clientes
+        async function cargarClientes() {
+            try {
+                const response = await fetch(`${API_URL}/reportes/clientes`);
+                const data = await response.json();
+                
+                document.getElementById('totalClientes').textContent = data.length;
+                
+                if (data.length === 0) {
+                    document.getElementById('clientesLista').innerHTML = '<p style="text-align:center; color:#666;">No hay clientes registrados</p>';
+                    return;
+                }
+                
+                let html = '<table><thead><tr><th>Cédula</th><th>Nombre</th><th>Teléfono</th><th>Email</th></tr></thead><tbody>';
+                
+                data.forEach(c => {
+                    html += `<tr>
+                        <td>${c.cedula || '-'}</td>
+                        <td>${c.nombreCompleto || '-'}</td>
+                        <td>${c.telefono || '-'}</td>
+                        <td>${c.email || '-'}</td>
+                    </tr>`;
+                });
+                
+                html += '</tbody></table>';
+                document.getElementById('clientesLista').innerHTML = html;
+                
+            } catch (error) {
+                document.getElementById('clientesLista').innerHTML = '<p style="color:red;">❌ Error al cargar clientes</p>';
+            }
+        }
+        
+        // Cargar Ventas por Cliente
+        async function cargarVentasPorCliente() {
+            try {
+                const response = await fetch(`${API_URL}/reportes/ventas-por-cliente`);
+                const data = await response.json();
+                
+                let totalGeneral = 0;
+                
+                if (data.length === 0) {
+                    document.getElementById('ventasClienteLista').innerHTML = '<p style="text-align:center; color:#666;">No hay ventas registradas</p>';
+                    document.getElementById('totalVentasGeneral').textContent = '0';
+                    return;
+                }
+                
+                let html = '<table><thead><tr><th>Cédula</th><th>Cliente</th><th>Total Ventas</th></tr></thead><tbody>';
+                
+                data.forEach(v => {
+                    totalGeneral += v.totalVentas;
+                    html += `<tr>
+                        <td>${v.cedulaCliente || '-'}</td>
+                        <td>${v.nombreCliente || 'Cliente'}</td>
+                        <td><strong>$${v.totalVentas.toLocaleString()}</strong></td>
+                    </tr>`;
+                });
+                
+                html += `<tr style="background:#f3f4f6; font-weight:bold;">
+                    <td colspan="2">TOTAL GENERAL</td>
+                    <td>$${totalGeneral.toLocaleString()}</td>
+                </tr>`;
+                
+                html += '</tbody></table>';
+                document.getElementById('ventasClienteLista').innerHTML = html;
+                document.getElementById('totalVentasGeneral').textContent = totalGeneral.toLocaleString();
+                
+            } catch (error) {
+                document.getElementById('ventasClienteLista').innerHTML = '<p style="color:red;">❌ Error al cargar ventas</p>';
+            }
+        }
+        
+        // Cargar Total General
+        async function cargarTotalGeneral() {
+            try {
+                const response = await fetch(`${API_URL}/reportes/total-general`);
+                const data = await response.json();
+                
+                const total = data.totalGeneral || 0;
+                document.getElementById('totalGeneral').innerHTML = `
+                    📊 TOTAL GENERAL DE VENTAS<br>
+                    <span>$${total.toLocaleString()}</span>
+                `;
+                
+            } catch (error) {
+                document.getElementById('totalGeneral').innerHTML = '❌ Error al cargar total general';
+            }
+        }
+        
+        // Cargar todos los reportes al iniciar
+        cargarUsuarios();
+        cargarClientes();
+        cargarVentasPorCliente();
+        cargarTotalGeneral();
+        
+        // Auto-refrescar cada 30 segundos
+        setInterval(() => {
+            cargarUsuarios();
+            cargarClientes();
+            cargarVentasPorCliente();
+            cargarTotalGeneral();
+        }, 30000);
+    </script>
+</body>
+</html>

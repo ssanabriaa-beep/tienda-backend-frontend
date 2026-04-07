@@ -7,7 +7,7 @@
     <style>
         .admin-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
             gap: 20px;
             margin-top: 30px;
         }
@@ -18,6 +18,7 @@
             box-shadow: 0 4px 8px rgba(0,0,0,0.1);
             text-align: center;
             transition: transform 0.3s;
+            cursor: pointer;
         }
         .admin-card:hover {
             transform: translateY(-5px);
@@ -26,6 +27,7 @@
         .admin-card h3 {
             color: #2563eb;
             margin-bottom: 15px;
+            font-size: 1.5em;
         }
         .admin-card p {
             color: #666;
@@ -41,11 +43,16 @@
         .logout-btn:hover {
             background: #b91c1c;
         }
+        .section-title {
+            margin-top: 40px;
+            border-bottom: 2px solid #2563eb;
+            padding-bottom: 10px;
+        }
     </style>
 </head>
 <body>
     <div class="navbar">
-        <h1>Panel de Administración</h1>
+        <h1>🏪 Panel de Administración</h1>
         <div>
             <span style="color:white; margin-right: 1rem;" id="userName"></span>
             <button class="logout-btn" onclick="logout()">Cerrar sesión</button>
@@ -53,31 +60,61 @@
     </div>
 
     <div class="container">
-        <h2>Módulos del Sistema</h2>
+        <h2>📋 Gestión del Sistema</h2>
         
         <div class="admin-grid">
+            <!-- Sprint 1: Usuarios -->
             <div class="admin-card">
                 <h3>👥 Usuarios</h3>
-                <p>Gestión de usuarios del sistema</p>
+                <p>Gestión de usuarios del sistema (CRUD completo)</p>
                 <button onclick="location.href='usuarios.html'">Ir a Usuarios</button>
             </div>
             
+            <!-- Sprint 2: Clientes -->
             <div class="admin-card">
                 <h3>👤 Clientes</h3>
-                <p>Gestión de clientes</p>
+                <p>Gestión de clientes (CRUD completo)</p>
                 <button onclick="location.href='clientes.html'">Ir a Clientes</button>
             </div>
             
+            <!-- Sprint 2: Proveedores -->
             <div class="admin-card">
                 <h3>🏭 Proveedores</h3>
-                <p>Gestión de proveedores</p>
+                <p>Gestión de proveedores (CRUD completo)</p>
                 <button onclick="location.href='proveedores.html'">Ir a Proveedores</button>
             </div>
             
+            <!-- Sprint 3: Productos -->
             <div class="admin-card">
                 <h3>📦 Productos</h3>
-                <p>Carga masiva de productos desde CSV</p>
-                <button onclick="location.href='productos-csv.html'">Ir a Productos</button>
+                <p>Carga masiva desde CSV y listado de productos</p>
+                <button onclick="location.href='productos-csv.html'">📂 Cargar CSV</button>
+                <button onclick="location.href='productos.html'">📋 Listar Productos</button>
+            </div>
+        </div>
+
+        <h2 class="section-title">🛒 Ventas y Reportes</h2>
+        
+        <div class="admin-grid">
+            <!-- Sprint 4: Ventas -->
+            <div class="admin-card" style="background: linear-gradient(135deg, #10b981, #059669); color: white;">
+                <h3 style="color: white;">💰 Registrar Venta</h3>
+                <p style="color: rgba(255,255,255,0.9);">Registro de ventas con búsqueda de cliente y productos (máx. 3)</p>
+                <button onclick="location.href='ventas.html'" style="background: white; color: #059669;">➕ Nueva Venta</button>
+            </div>
+            
+            <!-- Sprint 5: Reportes -->
+            <div class="admin-card" style="background: linear-gradient(135deg, #2563eb, #1d4ed8); color: white;">
+                <h3 style="color: white;">📊 Reportes</h3>
+                <p style="color: rgba(255,255,255,0.9);">Consultas: Usuarios, Clientes y Ventas por cliente</p>
+                <button onclick="location.href='reportes.html'" style="background: white; color: #1d4ed8;">📈 Ver Reportes</button>
+            </div>
+            
+            <!-- Carrito (opcional) -->
+            <div class="admin-card">
+                <h3>🛒 Carrito</h3>
+                <p>Ver productos agregados al carrito</p>
+                <button onclick="location.href='carrito.html'">Ver Carrito</button>
             </div>
         </div>
     </div>
@@ -88,11 +125,12 @@
         if (!usuario || !usuario.id) {
             window.location.href = 'login.html';
         } else {
-            document.getElementById('userName').textContent = `Hola, ${usuario.nombreCompleto || usuario.nombre || 'Admin'}`;
+            document.getElementById('userName').textContent = `Hola, ${usuario.nombreCompleto || usuario.usuario || 'Admin'}`;
         }
         
         function logout() {
             localStorage.removeItem('usuario');
+            localStorage.removeItem('carrito');
             window.location.href = 'login.html';
         }
     </script>

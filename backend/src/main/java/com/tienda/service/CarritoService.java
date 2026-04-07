@@ -4,7 +4,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.List;
-import java.util.ArrayList;
+import java.util.stream.Collectors;
 
 import com.tienda.repository.CarritoRepository;
 import com.tienda.repository.ProductoRepository;
@@ -31,14 +31,11 @@ public class CarritoService {
         }
     }
 
+    // ⬇️⬇️⬇️ ESTE ES EL MÉTODO QUE FALTA ⬇️⬇️⬇️
     public List<Producto> listar(Long usuarioId) {
-        var items = carritoRepo.findByUsuarioId(usuarioId);
-        List<Producto> productos = new ArrayList<>();
-
-        for (Object c : items) {
-            productos.add(((Carrito) c).getProducto());
-        }
-
-        return productos;
+        List<Carrito> items = carritoRepo.findByUsuarioId(usuarioId);
+        return items.stream()
+                .map(Carrito::getProducto)
+                .collect(Collectors.toList());
     }
 }

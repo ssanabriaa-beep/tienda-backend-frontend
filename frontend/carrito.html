@@ -4,19 +4,99 @@
     <meta charset="UTF-8">
     <title>Carrito - Tienda</title>
     <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .cart-item {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .cart-total {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            text-align: right;
+        }
+        .cart-empty {
+            text-align: center;
+            padding: 50px;
+            background: white;
+            border-radius: 10px;
+        }
+    </style>
 </head>
 <body>
     <div class="navbar">
-        <h1>Carrito de compras</h1>
+        <h1>🛒 Carrito de compras</h1>
         <div>
-            <a href="index.html" style="color:white; margin-right: 1rem;">⬅ Volver a tienda</a>
+            <a href="index.html" style="color:white;">⬅ Volver a tienda</a>
         </div>
     </div>
 
     <div class="container">
-        <div id="carrito" class="grid"></div>
+        <div id="carrito">Cargando carrito...</div>
     </div>
 
-    <script src="js/app.js"></script>
+    <script>
+        const API_URL = 'http://localhost:8080/api';
+
+        async function cargarCarrito() {
+            const contenedor = document.getElementById('carrito');
+            
+            try {
+                // Usar usuario 1 para pruebas
+                const response = await fetch(`${API_URL}/carrito/1`);
+                
+                if (!response.ok) {
+                    throw new Error('Error al cargar');
+                }
+                
+                const productos = await response.json();
+                
+                if (!productos || productos.length === 0) {
+                    contenedor.innerHTML = '<div class="cart-empty">🛒 Carrito vacío</div>';
+                    return;
+                }
+                
+                let total = 0;
+                let html = '';
+                
+                productos.forEach(p => {
+                    const precio = p.precioVenta || 0;
+                    total += precio;
+                    html += `
+                        <div class="cart-item">
+                            <div>
+                                <h3>${p.nombreProducto}</h3>
+                                <p>Código: ${p.codigoProducto}</p>
+                            </div>
+                            <div>
+                                <strong>$${precio.toLocaleString()}</strong>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                html += `
+                    <div class="cart-total">
+                        <h2>Total: <span style="color:#10b981;">$${total.toLocaleString()}</span></h2>
+                    </div>
+                `;
+                
+                contenedor.innerHTML = html;
+                
+            } catch (error) {
+                console.error('Error:', error);
+                contenedor.innerHTML = '<div class="cart-empty">❌ Error al cargar el carrito</div>';
+            }
+        }
+        
+        cargarCarrito();
+    </script>
 </body>
 </html>

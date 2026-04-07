@@ -1,0 +1,38 @@
+# Backend - archivos compilados
+backend/target/
+backend/*.log
+backend/*.jar
+backend/*.war
+backend/.mvn/
+backend/mvnw
+backend/mvnw.cmd
+
+# Backend - IDE
+backend/.idea/
+backend/*.iml
+backend/.settings/
+backend/.classpath
+backend/.project
+backend/.sts4-cache/
+
+# Frontend - dependencias (si usas npm)
+frontend/node_modules/
+frontend/package-lock.json
+
+# Base de datos (no subir archivos de datos)
+*.sql
+*.db
+*.sqlite
+
+# Archivos de configuración sensibles
+backend/src/main/resources/application-local.properties
+*.secret.*
+
+# Archivos del sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+logs/
